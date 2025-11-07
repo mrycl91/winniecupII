@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <title>羽球賽即時比分</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: transparent;  /* 透明背景，讓 Canva 背景透出來 */
+      color: #000;
+    }
+    .title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 28px;
+      margin: 8px 0;
+    }
+    .pool {
+      margin: 6px 16px;
+      border: 1px solid #5a7da3;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .pool-header {
+      background: #b8cee6;
+      padding: 4px 8px;
+      font-weight: 600;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border-bottom: 1px solid #d7e2f0;
+      padding: 4px 6px;
+      font-size: 14px;
+      text-align: center;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .gameid { width: 50px; }
+  </style>
+</head>
+<body>
+  <div class="title">ROUND 1</div>
+  <div id="container"></div>
+
+  <script>
+    // 這裡貼你剛剛 Apps Script 部署後的網址
+    const API_URL = "https://script.google.com/macros/s/xxxxxxxx/exec";
+
+    // 依你剛剛的表格，我假設會有 Pool A/B/C/D
+    const POOL_ORDER = ["POOL A", "POOL B", "POOL C", "POOL D"];
+
+    async function fetchData() {
+      const res = await fetch(API_URL);
+      const data = await res.json(); // [{GameID:"G1", Pool:"POOL A", Team1:"找不到人隊", Score1:0, Team2:"TEAM 2", Score2:0}, ...]
+      return data;
+    }
+
+    function render(data) {
+      const container = document.getElementById("container");
+      container.innerHTML = "";
+
+      // 依 pool 分組
+      const groups = {};
+      data.forEach(row => {
+        const pool = row.Pool || "OTHER";
+        if (!groups[pool]) groups[pool] = [];
+        groups[pool].push(row);
+      });
+
+      // 依你的順序畫
+      POOL_ORDER.forEach(poolName => {
+        if (!groups[poolName]) return;
+        const div = document.createElement("div");
+        div.className = "pool";
+
+        const header = document.createElement("div");
+        header.className = "pool-header";
+        header.textContent = poolName;
+        div.appendChild(header);
+
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        thead.innerHTML = `
+          <tr>
+            <th class="gameid">Game</th>
+            <th>Team 1</th>
+            <th>Score</th>
+            <th>VS</th>
+            <th>Team 2</th>
+            <th>Score</th>
+          </tr>
+        `;
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        groups[poolName].forEach(row => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${row.GameID || ""}</td>
+            <td>${row.Team1 || ""}</td>
+            <td>${row.Score1 ?? ""}</td>
+            <td>VS</td>
+            <td>${row.Team2 || ""}</td>
+            <td>${row.Score2 ?? ""}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        div.appendChild(table);
+        container.appendChild(div);
+      });
+    }
+
+    async function update() {
+      try {
+        const data = await fetchData();
+        render(data);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    update();                 // 進來先畫一次
+    setInterval(update, 5000); // ✅ 每5秒更新一次
+  </script>
+</body>
+</html>
